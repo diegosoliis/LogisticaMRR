@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Logística | Tienda de Moda</title>
+
+<style>
+:root {
+  --beige:#F5E6D3;
+  --teal:#4A9B9B;
+  --coral:#E07856;
+  --success:#7CFF8B;
+  --danger:#FF6B6B;
+  --shadow:0 8px 22px rgba(0,0,0,.15);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  font-family:Inter,sans-serif;
+  background:var(--beige);
+}
+
+.header{
+  background:#0a0e1a;
+  padding:1rem;
+}
+
+.logo{
+  color:var(--teal);
+  font-size:1.4rem;
+  font-weight:800;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:2rem;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:2rem;
+}
+
+.card{
+  background:white;
+  border:3px solid var(--teal);
+  border-radius:18px;
+  padding:2rem;
+  box-shadow:var(--shadow);
+}
+
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:.5rem;
+  margin-bottom:1rem;
+}
+
+input{
+  padding:.8rem;
+  border-radius:12px;
+  border:1px solid var(--teal);
+}
+
+.btn{
+  padding:.8rem 1.5rem;
+  border-radius:12px;
+  border:none;
+  background:var(--teal);
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:1rem;
+}
+
+.product-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem;
+  border-radius:12px;
+  background:#f8f8f8;
+  border:1px solid var(--teal);
+}
+
+.delete-btn{
+  background:none;
+  border:none;
+  font-size:1.3rem;
+  cursor:pointer;
+  color:var(--coral);
+}
+
+.delete-btn:hover{
+  transform:scale(1.2);
+}
+
+.donut-container{
+  display:flex;
+  justify-content:center;
+}
+
+.donut{
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:conic-gradient(var(--success) 50%, var(--danger) 0);
+  position:relative;
+}
+
+.donut::before{
+  content:"";
+  width:140px;
+  height:140px;
+  background:white;
+  border-radius:50%;
+  position:absolute;
+}
+
+.donut span{
+  position:relative;
+  font-weight:800;
+  font-size:1.3rem;
+}
+
+.muted{
+  text-align:center;
+  margin-top:1rem;
+  color:#555;
+}
+
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <span class="logo">Logística Moda</span>
+</header>
+
+<main class="container grid">
+
+  <!-- FORM -->
+  <div class="card">
+    <h3>Registrar producto</h3>
+
+    <div class="field">
+      <label>Producto</label>
+      <input id="nombre">
+    </div>
+
+    <div class="field">
+      <label>Costo</label>
+      <input id="costo" type="number">
+    </div>
+
+    <div class="field">
+      <label>Venta</label>
+      <input id="venta" type="number">
+    </div>
+
+    <button class="btn" onclick="guardar()">Guardar</button>
+  </div>
+
+  <!-- DONA -->
+  <div class="card">
+    <h3>Ganancia total</h3>
+
+    <div class="donut-container">
+      <div class="donut" id="donut">
+        <span id="ganancia">$0</span>
+      </div>
+    </div>
+
+    <p class="muted" id="detalle"></p>
+  </div>
+
+</main>
+
+<section class="container">
+  <div class="card">
+    <h3>Productos</h3>
+    <div id="lista" class="list"></div>
+  </div>
+</section>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, onSnapshot,
+  deleteDoc, doc
+} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBNrwPKXOR-cGXmKCBerRhIIRNvzNbnJNM",
+  authDomain: "janethermosillo-df9e7.firebaseapp.com",
+  databaseURL: "https://janethermosillo-df9e7-default-rtdb.firebaseio.com",
+  projectId: "janethermosillo-df9e7",
+  storageBucket: "janethermosillo-df9e7.firebasestorage.app",
+  messagingSenderId: "456512727962",
+  appId: "1:456512727962:web:4ea51f6f29c309fbb52823"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const ref = collection(db,"productos");
+
+const nombre = document.getElementById("nombre");
+const costo = document.getElementById("costo");
+const venta = document.getElementById("venta");
+
+window.guardar = async ()=>{
+  if(!nombre.value || !costo.value || !venta.value){
+    alert("Completa todo");
+    return;
+  }
+  await addDoc(ref,{
+    nombre:nombre.value,
+    costo:Number(costo.value),
+    venta:Number(venta.value)
+  });
+  nombre.value=costo.value=venta.value="";
+};
+
+window.borrar = async (id)=>{
+  if(confirm("¿Borrar este producto?")){
+    await deleteDoc(doc(db,"productos",id));
+  }
+};
+
+const lista = document.getElementById("lista");
+const donut = document.getElementById("donut");
+const gananciaTxt = document.getElementById("ganancia");
+const detalle = document.getElementById("detalle");
+
+onSnapshot(ref,snap=>{
+  lista.innerHTML="";
+  let totalCosto=0,totalVenta=0;
+
+  snap.forEach(d=>{
+    const p=d.data();
+    totalCosto+=p.costo;
+    totalVenta+=p.venta;
+
+    lista.innerHTML+=`
+      <div class="product-item">
+        <div>
+          <strong>${p.nombre}</strong><br>
+          Costo: $${p.costo} | Venta: $${p.venta}
+        </div>
+        <button class="delete-btn" onclick="borrar('${d.id}')">🗑</button>
+      </div>
+    `;
+  });
+
+  const ganancia=totalVenta-totalCosto;
+  const porcentaje=totalVenta? (ganancia/totalVenta)*100:0;
+
+  donut.style.background=
+    `conic-gradient(var(--success) ${porcentaje}%, var(--danger) 0)`;
+
+  gananciaTxt.textContent=`$${ganancia}`;
+  detalle.textContent=`Costo: $${totalCosto} | Venta: $${totalVenta}`;
+});
+</script>
+
+</body>
+</html>
